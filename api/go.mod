@@ -7,7 +7,7 @@ require (
 	github.com/gardener/oidc-webhook-authenticator v0.45.0
 	github.com/openmcp-project/controller-utils v0.35.0
 	github.com/openmcp-project/controller-utils/api v0.35.0
-	github.com/openmcp-project/openmcp-operator/api v1.4.5
+	github.com/openmcp-project/openmcp-operator/api v1.4.6
 	k8s.io/apiextensions-apiserver v0.37.3
 	k8s.io/apimachinery v0.37.3
 	k8s.io/client-go v0.37.3

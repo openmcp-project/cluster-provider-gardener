@@ -452,6 +452,46 @@ var _ = Describe("Cluster Controller", func() {
 		Expect(env.Client(platformCluster).Get(env.Ctx, client.ObjectKeyFromObject(c), c)).To(MatchError(apierrors.IsNotFound, "cluster should be deleted"))
 	})
 
+	It("should expose shoot egress CIDRs in cluster status", func() {
+		env := defaultTestSetup("..", "cluster", "testdata", "test-05")
+
+		c := &clustersv1alpha1.Cluster{}
+		c.SetName("advanced")
+		c.SetNamespace("clusters")
+		env.ShouldReconcile(cRec, testutils.RequestFromObject(c))
+		Expect(env.Client(platformCluster).Get(env.Ctx, client.ObjectKeyFromObject(c), c)).To(Succeed())
+
+		cs := &providerv1alpha1.ClusterStatus{}
+		Expect(c.Status.GetProviderStatus(cs)).To(Succeed())
+		shoot := &gardenv1beta1.Shoot{}
+		shoot.SetName(cs.Shoot.Name)
+		shoot.SetNamespace(cs.Shoot.Namespace)
+		Expect(env.Client(gardenCluster).Get(env.Ctx, client.ObjectKeyFromObject(shoot), shoot)).To(Succeed())
+
+		// patch shoot status to add egress CIDRs (with duplicates to verify dedup+sort)
+		shoot.Status.Networking = &gardenv1beta1.NetworkingStatus{
+			EgressCIDRs: []string{"10.0.2.0/24", "10.0.1.0/24", "10.0.1.0/24"},
+		}
+		Expect(env.Client(gardenCluster).Status().Update(env.Ctx, shoot)).To(Succeed())
+
+		env.ShouldReconcile(cRec, testutils.RequestFromObject(c))
+		Expect(env.Client(platformCluster).Get(env.Ctx, client.ObjectKeyFromObject(c), c)).To(Succeed())
+
+		Expect(c.Status.EgressCIDRs).To(Equal([]string{"10.0.1.0/24", "10.0.2.0/24"}))
+	})
+
+	It("should set EgressCIDRs to nil when shoot has no networking status", func() {
+		env := defaultTestSetup("..", "cluster", "testdata", "test-05")
+
+		c := &clustersv1alpha1.Cluster{}
+		c.SetName("advanced")
+		c.SetNamespace("clusters")
+		env.ShouldReconcile(cRec, testutils.RequestFromObject(c))
+		Expect(env.Client(platformCluster).Get(env.Ctx, client.ObjectKeyFromObject(c), c)).To(Succeed())
+
+		Expect(c.Status.EgressCIDRs).To(BeNil())
+	})
+
 	It("should handle cluster configs correctly", func() {
 		env := defaultTestSetup("..", "cluster", "testdata", "test-04")
 

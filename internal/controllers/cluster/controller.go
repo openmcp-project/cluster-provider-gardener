@@ -8,6 +8,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/client-go/tools/events"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
@@ -238,12 +239,6 @@ func (r *ClusterReconciler) reconcile(ctx context.Context, req reconcile.Request
 			ObjectMeta: *shoot.ObjectMeta.DeepCopy(),
 			Spec:       *shoot.Spec.DeepCopy(),
 		}
-
-		// expose shoot endpoints in cluster status
-		c.Status.Endpoints = make(clustersv1alpha1.Endpoints, 0, len(shoot.Status.AdvertisedAddresses))
-		for _, addr := range shoot.Status.AdvertisedAddresses {
-			c.Status.Endpoints.Set(addr.Name, addr.URL)
-		}
 		manifest.ManagedFields = nil
 		manifest.ResourceVersion = ""
 		manifest.UID = ""
@@ -252,6 +247,19 @@ func (r *ClusterReconciler) reconcile(ctx context.Context, req reconcile.Request
 		if err := c.Status.SetProviderStatus(providerv1alpha1.ClusterStatus{Shoot: manifest}); err != nil {
 			rr.ReconcileError = errutils.WithReason(fmt.Errorf("error setting provider status: %w", err), clusterconst.ReasonInternalError)
 			return rr
+		}
+
+		// expose shoot endpoints in cluster status
+		c.Status.Endpoints = make(clustersv1alpha1.Endpoints, 0, len(shoot.Status.AdvertisedAddresses))
+		for _, addr := range shoot.Status.AdvertisedAddresses {
+			c.Status.Endpoints.Set(addr.Name, addr.URL)
+		}
+
+		// expose shoot egress CIDRs in cluster status, if any
+		if shoot.Status.Networking == nil || len(shoot.Status.Networking.EgressCIDRs) == 0 {
+			c.Status.EgressCIDRs = nil
+		} else {
+			c.Status.EgressCIDRs = sets.List(sets.New(shoot.Status.Networking.EgressCIDRs...)) // sorts and removes duplicates to keep the list consistent
 		}
 
 		var err error
@@ -314,9 +322,20 @@ func (r *ClusterReconciler) reconcile(ctx context.Context, req reconcile.Request
 		c.Status.Endpoints = clustersv1alpha1.Endpoints{}
 		if exists {
 			// shoot is still there
+
+			// expose shoot endpoints in cluster status
+			c.Status.Endpoints = make(clustersv1alpha1.Endpoints, 0, len(shoot.Status.AdvertisedAddresses))
 			for _, addr := range shoot.Status.AdvertisedAddresses {
 				c.Status.Endpoints.Set(addr.Name, addr.URL)
 			}
+
+			// expose shoot egress CIDRs in cluster status, if any
+			if shoot.Status.Networking == nil || len(shoot.Status.Networking.EgressCIDRs) == 0 {
+				c.Status.EgressCIDRs = nil
+			} else {
+				c.Status.EgressCIDRs = sets.List(sets.New(shoot.Status.Networking.EgressCIDRs...)) // sorts and removes duplicates to keep the list consistent
+			}
+
 			if shoot.DeletionTimestamp == nil {
 				log.Info("Deleting shoot", "shootName", shoot.Name, "shootNamespace", shoot.Namespace)
 				if err := ctrlutils.EnsureAnnotation(ctx, landscape.Cluster.Client(), shoot, GardenerDeletionConfirmationAnnotation, "true", true, ctrlutils.OVERWRITE); err != nil {

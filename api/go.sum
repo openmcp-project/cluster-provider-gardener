@@ -106,8 +106,8 @@ github.com/openmcp-project/controller-utils v0.35.0 h1:0ZnHIkwKRAK8tHywXkkHPnkvx
 github.com/openmcp-project/controller-utils v0.35.0/go.mod h1:K8ustN4fXrtv4uM4hWe5205xZriiwigybfPoDictLRk=
 github.com/openmcp-project/controller-utils/api v0.35.0 h1:RtgQmRJPz+VqY30yeeoscG6zABYAWaEYD4tLi2mI4EM=
 github.com/openmcp-project/controller-utils/api v0.35.0/go.mod h1:RD+e6KSYWNLB61GCdn4MUedYugxOM9+1XrE0wnw6srs=
-github.com/openmcp-project/openmcp-operator/api v1.4.5 h1:voi/0DxnbEvyn13mMPW+5Bzac9+pE2P9r+21LYCX5R0=
-github.com/openmcp-project/openmcp-operator/api v1.4.5/go.mod h1:CV+5zOszLVPMinTPIISUHjc4eVmS2P6+aGkEQAmO2O4=
+github.com/openmcp-project/openmcp-operator/api v1.4.6 h1:hcUsBrtLPyy+2ZhYFraoR9QzfEkXBJzaDMb/mDnn/qU=
+github.com/openmcp-project/openmcp-operator/api v1.4.6/go.mod h1:kVY8EWmIlfoTWK9ZO0CfYY3tPIqCB8FKSL6+R0WBDSo=
 github.com/pkg/errors v0.9.1 h1:FEBLx1zS214owpjy7qsBeixbURkuhQAwrK5UwLGTwt4=
 github.com/pkg/errors v0.9.1/go.mod h1:bwawxfHBFNV+L2hUp1rHADufV3IMtnDRdf1r5NINEl0=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=

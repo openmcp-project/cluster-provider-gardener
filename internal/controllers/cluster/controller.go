@@ -3,11 +3,13 @@ package cluster
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/apimachinery/pkg/util/sets"
 	"k8s.io/client-go/tools/events"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
@@ -299,13 +301,32 @@ func (r *ClusterReconciler) reconcile(ctx context.Context, req reconcile.Request
 
 		// check if there are any foreign finalizers on the Cluster resource
 		foreignFinalizers := make([]string, 0, len(c.Finalizers))
+		var ignoredForeignFinalizers []string
+		var foreignFinalizersToIgnore sets.Set[string]
+		foreignFinalizersToIgnoreRaw, ok := c.Annotations[providerv1alpha1.FinalizersIgnoredForShootDeletionAnnotation]
+		if ok {
+			ignoredForeignFinalizers = make([]string, 0, len(c.Finalizers))
+			foreignFinalizersToIgnore = sets.New[string]()
+			for _, ffti := range strings.Split(foreignFinalizersToIgnoreRaw, ",") {
+				ffti = strings.TrimSpace(ffti)
+				if ffti != "" {
+					foreignFinalizersToIgnore.Insert(ffti)
+				}
+			}
+		} else {
+			ignoredForeignFinalizers = make([]string, 0)
+		}
 		for _, fin := range c.Finalizers {
 			if fin != providerv1alpha1.ClusterFinalizer {
+				if foreignFinalizersToIgnore != nil && foreignFinalizersToIgnore.Has(fin) {
+					ignoredForeignFinalizers = append(ignoredForeignFinalizers, fin)
+					continue
+				}
 				foreignFinalizers = append(foreignFinalizers, fin)
 			}
 		}
 		if len(foreignFinalizers) > 0 {
-			log.Info("Postponing shoot deletion until foreign finalizers are removed", "foreignFinalizers", foreignFinalizers)
+			log.Info("Postponing shoot deletion until foreign finalizers are removed", "foreignFinalizers", foreignFinalizers, "ignoredForeignFinalizers", ignoredForeignFinalizers)
 			createCon(providerv1alpha1.ClusterConditionForeignFinalizers, metav1.ConditionFalse, cconst.ReasonWaitingForDeletion, "Waiting for foreign finalizers to be removed: "+fmt.Sprintf("%v", foreignFinalizers))
 			return rr
 		}

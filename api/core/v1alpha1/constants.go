@@ -10,6 +10,10 @@ const (
 	// AccessRequestFinalizer is the finalizer that is used by the AccessRequest controller on AccessRequest resources.
 	AccessRequestFinalizer = GroupName + "/accessrequest"
 
+	// FinalizersIgnoredForShootDeletionAnnotation is an annotation that holds a comma-separated list of finalizers which should be ignored in the check whether the shoot can be deleted.
+	// Usually, the shoot is only deleted if all finalizers but the Gardener provider's own one are gone. All other finalizers listed in here will be ignored in this check.
+	FinalizersIgnoredForShootDeletionAnnotation = GroupName + "/finalizers-ignored-for-shoot-deletion"
+
 	// ShootNameLabel is the label on Cluster resources that allows to overwrite the shoot name, which is otherwise generated based on the Cluster name and namespace.
 	ShootNameLabel = GroupName + "/shoot-name"
 

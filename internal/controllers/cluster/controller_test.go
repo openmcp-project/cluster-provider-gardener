@@ -452,6 +452,64 @@ var _ = Describe("Cluster Controller", func() {
 		Expect(env.Client(platformCluster).Get(env.Ctx, client.ObjectKeyFromObject(c), c)).To(MatchError(apierrors.IsNotFound, "cluster should be deleted"))
 	})
 
+	It("should ignore finalizers listed in the annotation when checking for foreign finalizers", func() {
+		env := defaultTestSetup("..", "cluster", "testdata", "test-05")
+
+		c := &clustersv1alpha1.Cluster{}
+		c.SetName("advanced")
+		c.SetNamespace("clusters")
+		env.ShouldReconcile(cRec, testutils.RequestFromObject(c))
+		Expect(env.Client(platformCluster).Get(env.Ctx, client.ObjectKeyFromObject(c), c)).To(Succeed())
+
+		// add both an ignored finalizer and a blocking foreign finalizer
+		c.Finalizers = append(c.Finalizers, "example.com/ignored-finalizer", "example.com/blocking-finalizer")
+		if c.Annotations == nil {
+			c.Annotations = map[string]string{}
+		}
+		c.Annotations[providerv1alpha1.FinalizersIgnoredForShootDeletionAnnotation] = "example.com/ignored-finalizer"
+		Expect(env.Client(platformCluster).Update(env.Ctx, c)).To(Succeed())
+
+		// verify shoot existence
+		Expect(c.Status.ProviderStatus).ToNot(BeNil())
+		cs := &providerv1alpha1.ClusterStatus{}
+		Expect(c.Status.GetProviderStatus(cs)).To(Succeed())
+		Expect(cs.Shoot).ToNot(BeNil())
+		shoot := &gardenv1beta1.Shoot{}
+		shoot.SetName(cs.Shoot.Name)
+		shoot.SetNamespace(cs.Shoot.Namespace)
+		Expect(env.Client(gardenCluster).Get(env.Ctx, client.ObjectKeyFromObject(shoot), shoot)).To(Succeed())
+
+		// delete the cluster
+		Expect(env.Client(platformCluster).Delete(env.Ctx, c)).To(Succeed())
+		env.ShouldReconcile(cRec, testutils.RequestFromObject(c))
+		Expect(env.Client(platformCluster).Get(env.Ctx, client.ObjectKeyFromObject(c), c)).To(Succeed())
+
+		// shoot should not be deleted because of the blocking finalizer (not the ignored one)
+		Expect(env.Client(gardenCluster).Get(env.Ctx, client.ObjectKeyFromObject(shoot), shoot)).To(Succeed())
+		Expect(shoot.DeletionTimestamp.IsZero()).To(BeTrue())
+
+		// condition should mention the blocking finalizer but not the ignored one
+		Expect(c.Status.Conditions).To(ContainElement(MatchFields(IgnoreExtras, Fields{
+			"Type":    Equal(providerv1alpha1.ClusterConditionForeignFinalizers),
+			"Status":  Equal(metav1.ConditionFalse),
+			"Message": And(ContainSubstring("example.com/blocking-finalizer"), Not(ContainSubstring("example.com/ignored-finalizer"))),
+		})))
+
+		// remove only the blocking finalizer; ignored finalizer stays
+		Expect(controllerutil.RemoveFinalizer(c, "example.com/blocking-finalizer")).To(BeTrue())
+		Expect(env.Client(platformCluster).Update(env.Ctx, c)).To(Succeed())
+		env.ShouldReconcile(cRec, testutils.RequestFromObject(c))
+
+		// shoot should now be deleted despite the ignored finalizer still being present
+		Expect(env.Client(gardenCluster).Get(env.Ctx, client.ObjectKeyFromObject(shoot), shoot)).To(MatchError(apierrors.IsNotFound, "shoot should be deleted"))
+		// shoot is gone, reconcile again to remove the provider's own finalizer
+		env.ShouldReconcile(cRec, testutils.RequestFromObject(c))
+		Expect(env.Client(platformCluster).Get(env.Ctx, client.ObjectKeyFromObject(c), c)).To(Succeed())
+		Expect(c.Finalizers).NotTo(ContainElement(providerv1alpha1.ClusterFinalizer))
+		// the ignored finalizer is still present (its owner is responsible for removing it)
+		Expect(c.Finalizers).To(ContainElement("example.com/ignored-finalizer"))
+	})
+
 	It("should handle cluster configs correctly", func() {
 		env := defaultTestSetup("..", "cluster", "testdata", "test-04")
 

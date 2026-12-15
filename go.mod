@@ -11,7 +11,7 @@ require (
 	github.com/gardener/oidc-webhook-authenticator v0.45.0
 	github.com/onsi/ginkgo/v2 v2.35.0
 	github.com/onsi/gomega v1.44.0
-	github.com/openmcp-project/cluster-provider-gardener/api v0.16.6
+	github.com/openmcp-project/cluster-provider-gardener/api v0.17.0
 	github.com/openmcp-project/controller-utils v0.35.0
 	github.com/openmcp-project/openmcp-operator/api v1.5.0
 	github.com/openmcp-project/openmcp-operator/lib v1.5.0

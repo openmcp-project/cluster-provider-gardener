@@ -228,7 +228,7 @@ func (r *ClusterReconciler) reconcile(ctx context.Context, req reconcile.Request
 		}
 
 		// set labels on the Cluster resource
-		if rerr := r.ensureClusterLabels(ctx, c, shoot.Spec.Kubernetes.Version); rerr != nil {
+		if rerr := r.ensureClusterLabels(ctx, c, shoot.Spec.Kubernetes.Version, shoot.Spec.Provider.Type); rerr != nil {
 			rr.ReconcileError = rerr
 			createCon(providerv1alpha1.ConditionMeta, metav1.ConditionFalse, rr.ReconcileError.Reason(), rr.ReconcileError.Error())
 			return rr
@@ -521,7 +521,7 @@ func (r *ClusterReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Complete(r)
 }
 
-func (r *ClusterReconciler) ensureClusterLabels(ctx context.Context, c *clustersv1alpha1.Cluster, k8sVersion string) errutils.ReasonableError {
+func (r *ClusterReconciler) ensureClusterLabels(ctx context.Context, c *clustersv1alpha1.Cluster, k8sVersion, infrastructure string) errutils.ReasonableError {
 	log := logging.FromContextOrPanic(ctx)
 	old := c.DeepCopy()
 	changed := false
@@ -535,6 +535,10 @@ func (r *ClusterReconciler) ensureClusterLabels(ctx context.Context, c *clusters
 	}
 	if labels[clustersv1alpha1.ProviderLabel] != shared.ProviderName() {
 		labels[clustersv1alpha1.ProviderLabel] = shared.ProviderName()
+		changed = true
+	}
+	if labels[providerv1alpha1.InfrastructureLabel] != infrastructure {
+		labels[providerv1alpha1.InfrastructureLabel] = infrastructure
 		changed = true
 	}
 	if changed {

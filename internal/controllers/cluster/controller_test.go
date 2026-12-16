@@ -124,6 +124,7 @@ var _ = Describe("Cluster Controller", func() {
 		Expect(env.Client(platformCluster).Get(env.Ctx, client.ObjectKeyFromObject(c), c)).To(Succeed())
 		Expect(c.Labels).To(HaveKeyWithValue(clustersv1alpha1.K8sVersionLabel, "1.32.2"))
 		Expect(c.Labels).To(HaveKeyWithValue(clustersv1alpha1.ProviderLabel, shared.ProviderName()))
+		Expect(c.Labels).To(HaveKeyWithValue(providerv1alpha1.InfrastructureLabel, "gcp"))
 		Expect(c.Status.ProviderStatus).ToNot(BeNil())
 		cs := &providerv1alpha1.ClusterStatus{}
 		Expect(c.Status.GetProviderStatus(cs)).To(Succeed())
@@ -147,6 +148,7 @@ var _ = Describe("Cluster Controller", func() {
 		Expect(env.Client(platformCluster).Get(env.Ctx, client.ObjectKeyFromObject(c), c)).To(Succeed())
 		Expect(c.Labels).To(HaveKeyWithValue(clustersv1alpha1.K8sVersionLabel, "1.32.2"))
 		Expect(c.Labels).To(HaveKeyWithValue(clustersv1alpha1.ProviderLabel, shared.ProviderName()))
+		Expect(c.Labels).To(HaveKeyWithValue(providerv1alpha1.InfrastructureLabel, "gcp"))
 		Expect(c.Status.ProviderStatus).ToNot(BeNil())
 		cs := &providerv1alpha1.ClusterStatus{}
 		Expect(c.Status.GetProviderStatus(cs)).To(Succeed())
@@ -201,6 +203,7 @@ var _ = Describe("Cluster Controller", func() {
 		Expect(env.Client(platformCluster).Get(env.Ctx, client.ObjectKeyFromObject(c), c)).To(Succeed())
 		Expect(c.Labels).To(HaveKeyWithValue(clustersv1alpha1.K8sVersionLabel, "1.32.2"))
 		Expect(c.Labels).To(HaveKeyWithValue(clustersv1alpha1.ProviderLabel, shared.ProviderName()))
+		Expect(c.Labels).To(HaveKeyWithValue(providerv1alpha1.InfrastructureLabel, "gcp"))
 		Expect(env.Client(gardenCluster).Get(env.Ctx, client.ObjectKeyFromObject(shoot), shoot)).To(Succeed())
 
 		// verify that the fields were updated

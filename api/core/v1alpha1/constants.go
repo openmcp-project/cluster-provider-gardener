@@ -34,6 +34,10 @@ const (
 	ClusterReferenceLabelProvider = GroupName + "/provider-name"
 	// ClusterReferenceLabelEnvironment is the label on the shoot that holds the name of the environment that the responsible provider is in.
 	ClusterReferenceLabelEnvironment = GroupName + "/environment"
+
+	// InfrastructureLabel is put on Cluster resources and contains the information about the underlying infrastructure.
+	// This is derived from the .spec.type field in the used Gardener CloudProfile.
+	InfrastructureLabel = GroupName + "/infrastructure"
 )
 
 const (
